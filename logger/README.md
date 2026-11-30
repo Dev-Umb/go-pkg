@@ -8,6 +8,7 @@
 - 自动生成和管理TraceID
 - 支持文件日志轮转
 - 支持火山引擎TLS日志服务
+- 可选关闭标准输出（DisableStdout），只写文件与火山引擎TLS
 - 保持所有原有接口不变，无感接入
 
 ## 快速开始
@@ -80,6 +81,25 @@ func main() {
     logger.Error(ctx, "错误日志也会发送到TLS")
 }
 ```
+
+### 只写文件与TLS，不写标准输出
+
+需要在同一个进程里把标准输出让给其他日志库时，设置 `DisableStdout`：
+
+```go
+logger.Use(&logger.Config{
+    ApmConfig: logger.ApmConfig{
+        LogLevel:      "info",
+        DisableStdout: true,
+        TLSConfig: &logger.TLSConfig{
+            Enabled: true,
+            // 其余字段同上
+        },
+    },
+})
+```
+
+`DisableStdout` 只影响标准输出，文件和火山引擎TLS照常写。`Use` 之前由包初始化创建的 logger 仍会写标准输出，启动最早几行日志不受这个开关影响。
 
 ### 环境变量配置
 

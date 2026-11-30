@@ -12,6 +12,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 	"time"
@@ -44,7 +45,7 @@ var levelMap = map[string]zapcore.Level{
 }
 
 func init() {
-	initGlobalLogger("debug")
+	initGlobalLogger("debug", false)
 }
 
 // generateTraceID 生成traceID
@@ -88,7 +89,7 @@ func getOrGenerateTraceID(ctx context.Context) (context.Context, string) {
 	return ctx, traceID
 }
 
-func initGlobalLogger(logLevel string) {
+func initGlobalLogger(logLevel string, disableStdout bool) {
 	var syncWriters []zapcore.WriteSyncer
 
 	encoder := zap.NewProductionEncoderConfig()
@@ -96,7 +97,13 @@ func initGlobalLogger(logLevel string) {
 		enc.AppendString(t.Format("2006-01-02 15:04:05.000000"))
 	}
 
-	syncWriters = append(syncWriters, zapcore.AddSync(os.Stdout))
+	// DisableStdout 为 true 时把标准输出换成丢弃写入器，文件与TLS写入不受影响
+	// （TLS写入器由 Use 里的 fileCore 负责，不经过这里）。
+	if disableStdout {
+		syncWriters = append(syncWriters, zapcore.AddSync(io.Discard))
+	} else {
+		syncWriters = append(syncWriters, zapcore.AddSync(os.Stdout))
+	}
 
 	core := zapcore.NewCore(
 		zapcore.NewJSONEncoder(encoder),
@@ -123,7 +130,7 @@ func Use(config *Config) (*zap.Logger, error) {
 	}
 	config.LogLevel = strings.TrimSpace(config.LogLevel)
 	config.LogLevel = strings.ToLower(config.LogLevel)
-	initGlobalLogger(config.LogLevel)
+	initGlobalLogger(config.LogLevel, config.DisableStdout)
 
 	writeSyncer := getLogWriter(config)
 	encoder := getJsonEncoder()
