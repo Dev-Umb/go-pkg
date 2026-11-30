@@ -32,6 +32,10 @@ type ApmConfig struct {
 	FileFormat  string
 	FilePrefix  string
 
+	// DisableStdout 为 true 时日志不写标准输出，只写文件和火山引擎TLS。
+	// 默认 false，保持原有行为。
+	DisableStdout bool
+
 	// 火山引擎TLS配置
 	TLSConfig *TLSConfig
 }
